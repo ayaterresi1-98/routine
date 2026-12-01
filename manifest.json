@@ -1,0 +1,11 @@
+{
+  "name": "يومي — مهامي وروتيني البسيط",
+  "short_name": "يومي",
+  "description": "موقع فردي هادئ وبسيط لتنظيم المهام اليومية والروتين الصباحي والمسائي",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#FAF5EE",
+  "theme_color": "#FAF5EE"
+}
