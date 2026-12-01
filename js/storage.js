@@ -5,7 +5,8 @@
    ========================================================================== */
 
 window.YawmiStorage = (function () {
-  const STORAGE_KEY = 'yawmi_routine_app_v2';
+  const STORAGE_KEY = 'yawmi_routine_app_v3';
+  const PREVIOUS_KEY = 'yawmi_routine_app_v2';
 
   function getLocalDateKey(date = new Date()) {
     const y = date.getFullYear();
@@ -14,12 +15,14 @@ window.YawmiStorage = (function () {
     return `${y}-${m}-${d}`;
   }
 
-  function createInitialState() {
+  function createDemoState(keepTheme) {
     const demoNotes = window.YawmiData.DEMO_NOTES || { dailyNote: '', sectionNotes: {} };
     return {
-      version: 2,
+      version: 3,
       lastActiveDate: getLocalDateKey(),
-      theme: JSON.parse(JSON.stringify(window.YawmiColors.DEFAULT_THEME)),
+      theme: keepTheme
+        ? JSON.parse(JSON.stringify(keepTheme))
+        : JSON.parse(JSON.stringify(window.YawmiColors.DEFAULT_THEME)),
       tasks: window.YawmiData.createStarterTasks(),
       dailyNote: demoNotes.dailyNote || '',
       sectionNotes: {
@@ -38,9 +41,9 @@ window.YawmiStorage = (function () {
     };
   }
 
-  function createEmptyState(keepTheme) {
+  function createInitialState(keepTheme) {
     return {
-      version: 2,
+      version: 3,
       lastActiveDate: getLocalDateKey(),
       theme: keepTheme
         ? JSON.parse(JSON.stringify(keepTheme))
@@ -61,6 +64,10 @@ window.YawmiStorage = (function () {
         skincare: 0
       }
     };
+  }
+
+  function createEmptyState(keepTheme) {
+    return createInitialState(keepTheme);
   }
 
   function performDailyRollover(state, targetDateKey) {
@@ -107,7 +114,18 @@ window.YawmiStorage = (function () {
     }
 
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tasks)) {
-      const fresh = createInitialState();
+      // Carry over user's customized theme if they used v2, while starting with clean empty tasks
+      let carriedTheme = null;
+      try {
+        const prevRaw = localStorage.getItem(PREVIOUS_KEY);
+        if (prevRaw) {
+          const prev = JSON.parse(prevRaw);
+          if (prev?.theme) carriedTheme = prev.theme;
+        }
+      } catch {
+        // ignore migration error
+      }
+      const fresh = createInitialState(carriedTheme);
       saveState(fresh);
       return { state: fresh, rolledOver: false, renewedCount: 0 };
     }
@@ -178,8 +196,7 @@ window.YawmiStorage = (function () {
   }
 
   function loadDemoData(keepTheme) {
-    const demo = createInitialState();
-    if (keepTheme) demo.theme = JSON.parse(JSON.stringify(keepTheme));
+    const demo = createDemoState(keepTheme);
     saveState(demo);
     return demo;
   }

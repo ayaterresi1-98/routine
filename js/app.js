@@ -30,6 +30,7 @@
   // DOM References
   const mainContent = document.getElementById('main-content');
   const btnGoHome = document.getElementById('btn-go-home');
+  const btnInstallApp = document.getElementById('btn-install-app');
   const btnOpenColors = document.getElementById('btn-open-colors');
   const btnCloseColors = document.getElementById('btn-close-colors');
   const btnResetColors = document.getElementById('btn-reset-colors');
@@ -224,7 +225,11 @@
             </div>
             <div class="overall-progress-meta">
               <span class="overall-progress-label">إنجاز اليوم الكلي</span>
-              <span class="overall-progress-value">${overall.done} من ${formatTaskNoun(overall.total)}</span>
+              <span class="overall-progress-value">${
+                overall.total === 0
+                  ? 'ابدأ بإضافة أول مهمة'
+                  : `${overall.done} من ${formatTaskNoun(overall.total)}`
+              }</span>
             </div>
           </div>
         </section>
@@ -705,6 +710,13 @@
       </div>
 
       <div class="info-box">
+        <h3>📲 تثبيت الموقع كتطبيق على جهازك</h3>
+        <p id="pwa-install-hint-text">
+          يمكنك تثبيت «يومي» كتطبيق مستقل على الجوال أو اللابتوب من زر <strong>«📲 تثبيت»</strong> في الأعلى أو من قائمة المتصفح (إضافة إلى الشاشة الرئيسية / Install App).
+        </p>
+      </div>
+
+      <div class="info-box">
         <h3>☁️ المزامنة بين الجوال واللابتوب</h3>
         <p>
           البيانات تُحفظ الآن على جهازك فوراً. عندما تكون جاهزاً، يمكننا ربط هذا الموقع بـ Supabase لتتزامن مهامك وألوانك تلقائياً بين الجوال واللابتوب.
@@ -1107,8 +1119,79 @@
     }
   });
 
+  /* ========================================================================
+     PWA Service Worker & Browser Install Support
+     ======================================================================== */
+
+  let deferredInstallPrompt = null;
+
+  function isStandaloneMode() {
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function isIosDevice() {
+    return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  }
+
+  function updateInstallButtonVisibility() {
+    if (!btnInstallApp) return;
+    if (isStandaloneMode()) {
+      btnInstallApp.hidden = true;
+      return;
+    }
+    if (deferredInstallPrompt || isIosDevice()) {
+      btnInstallApp.hidden = false;
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallButtonVisibility();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (btnInstallApp) btnInstallApp.hidden = true;
+    showToast('تم تثبيت «يومي» كتطبيق على جهازك بنجاح 🎉');
+  });
+
+  if (btnInstallApp) {
+    btnInstallApp.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          btnInstallApp.hidden = true;
+        }
+      } else if (isIosDevice()) {
+        showToast('على الآيفون: اضغطي زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية»');
+      } else {
+        showToast('اضغطي على أيقونة التثبيت في شريط العنوان أعلى المتصفح 📲');
+      }
+    });
+  }
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    const registerSw = () => {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('Service worker registration skipped:', err);
+      });
+    };
+    if (document.readyState === 'complete') {
+      registerSw();
+    } else {
+      window.addEventListener('load', registerSw);
+    }
+  }
+
   // Initial Render
   render();
+  updateInstallButtonVisibility();
 
   if (loaded.rolledOver) {
     showToast(`يوم جديد سعيد! تم تجديد ${formatTaskNoun(loaded.renewedCount)} من روتينك اليومي تلقائياً ☀️`);

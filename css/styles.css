@@ -160,6 +160,22 @@ button {
   background: var(--bg-surface-strong);
 }
 
+.icon-pill-btn[hidden] {
+  display: none;
+}
+
+.install-pill-btn {
+  border-color: var(--accent-warm);
+  background: var(--accent-warm-soft);
+  color: var(--text-primary);
+}
+
+.install-pill-btn:hover {
+  border-color: var(--accent-warm);
+  background: var(--accent-warm);
+  color: var(--accent-warm-contrast);
+}
+
 .btn-icon {
   font-size: 1rem;
   line-height: 1;
